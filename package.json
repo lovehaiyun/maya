@@ -1,0 +1,10 @@
+{
+  "name": "maya-daily",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Maya・Board 每日精选 —— GitHub Actions 每日 02:00(北京时间)自动抓取并生成精美 HTML",
+  "scripts": {
+    "scrape": "node scripts/scrape.mjs"
+  }
+}
