@@ -1,6 +1,6 @@
 # 玛雅社区 · Maya Community
 
-![页面预览](preview.png)
+
 
 抓取 [Maya・Board](http://www.mexhuge.com/) 四个版块 —— **图霸天下 / 网友自拍 / 亚洲电影 / 作品转载** ——
 的最新帖子,由 **GitHub Actions 每天北京时间 02:00** 自动更新,
