@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="玛雅社区 —— 图霸天下 / 网友自拍 / 亚洲电影 / 作品转载,每日 02:00 北京时间自动更新的每日精选。">
-<title>玛雅社区 · 『图霸天下』 · 2026-12-25 20:13</title>
+<title>玛雅社区 · 『图霸天下』 · 2026-12-25 20:22</title>
 <style>
   :root {
     --bg: #0a0c11;
@@ -320,6 +320,19 @@
     position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
     color: var(--muted); font-size: 12px; letter-spacing: .22em;
   }
+  /* 手机:按钮悬浮在图两侧,图放满全屏 */
+  @media (max-width: 700px) {
+    #lightbox { padding: 0; gap: 0; }
+    #lightbox img { max-width: 100vw; max-height: 86vh; border-radius: 6px; }
+    .lb-btn {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 42px; height: 42px; background: rgba(10, 12, 17, .55);
+    }
+    .lb-btn:hover { transform: translateY(-50%) scale(1.1); }
+    .lb-prev { left: 8px; }
+    .lb-next { right: 8px; }
+    .lb-count { bottom: 10px; }
+  }
   .m-text {
     margin-top: 16px; font-size: 14.5px; line-height: 2; color: #c6cdd6;
     border-left: 2px solid var(--line); padding-left: 14px;
@@ -407,7 +420,7 @@
   <h1>玛雅社区 · 『图霸天下』</h1>
   <p class="sub">论坛更新最新贴图专用板块 · 共 175 条</p>
   <div class="rule"></div>
-  <p class="updated">本期更新 <strong>2026-12-25 20:13</strong>(北京时间)<span class="total">收录 <strong>175</strong> 条</span></p>
+  <p class="updated">本期更新 <strong>2026-12-25 20:22</strong>(北京时间)<span class="total">收录 <strong>175</strong> 条</span></p>
 </header>
 
 <nav class="topnav" aria-label="版块导航">
@@ -2812,7 +2825,21 @@
     renderLB();
   }
   function closeLB() { lb.hidden = true; lbState = null; lbImg.removeAttribute('src'); }
+  // 手机滑动翻页
+  var swiped = false, tx = 0, ty = 0;
+  lb.addEventListener('touchstart', function (e) {
+    tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  }, { passive: true });
+  lb.addEventListener('touchend', function (e) {
+    var dx = e.changedTouches[0].clientX - tx;
+    var dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      swiped = true;
+      stepLB(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
   lb.addEventListener('click', function (e) {
+    if (swiped) { swiped = false; return; }
     if (e.target.closest('.lb-btn')) return;
     closeLB();
   });
