@@ -190,12 +190,18 @@ function extractContent(html) {
   const scope = m ? m[1] : html;
   const images = [...scope.matchAll(/<img[^>]+src="(https?:\/\/[^"\s]+\.(?:jpe?g|png|gif|webp))"/gi)]
     .map((x) => x[1]).slice(0, 24);
+  // 下载链接:ed2k / 迅雷 /  magnet,结构化提取,模态里单独成行
+  const links = [];
+  for (const mm of scope.matchAll(/(?:ed2k|thunder|magnet):[^\s<"']+/g)) {
+    const u = mm[0];
+    if (!links.includes(u)) links.push(u);
+  }
   // 去标签:属性值里可能含 '>'(如 onload="if(a>b)"),引号感知地消费整个标签
   const TAG = /<(?:"[^"]*"|'[^']*'|[^>])*>/g;
   const text = decodeEntities(scope.replace(/<br\s*\/?>/gi, '\n').replace(TAG, ''))
     .replace(/\s+/g, ' ').trim();
   const clipped = text.length > 4000 ? text.slice(0, 4000) + '…' : text;
-  return { images, text: clipped };
+  return { images, links, text: clipped };
 }
 
 /* ---------------- 渲染 ---------------- */

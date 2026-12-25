@@ -285,7 +285,28 @@
     margin: 14px 0 12px; letter-spacing: .04em; font-weight: 700;
   }
   .m-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 4px; }
-  .m-gallery img { width: 100%; border-radius: 10px; border: 1px solid var(--line-soft); }
+  .m-gallery img { width: 100%; border-radius: 10px; border: 1px solid var(--line-soft); cursor: zoom-in; }
+  .m-links { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .m-links a {
+    font: 12px/1.7 ui-monospace, Consolas, "Courier New", monospace;
+    color: var(--gold); word-break: break-all;
+    border-left: 2px solid var(--line); padding: 4px 10px;
+    transition: color .25s, border-color .25s;
+  }
+  .m-links a:hover { color: var(--gold2); border-color: var(--gold); }
+  .m-gallery img, .media img { cursor: zoom-in; }
+
+  /* 图片放大层 */
+  #lightbox {
+    position: fixed; inset: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(4, 6, 9, .93); cursor: zoom-out;
+  }
+  #lightbox[hidden] { display: none; }
+  #lightbox img {
+    max-width: 94vw; max-height: 92vh;
+    border-radius: 8px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .9);
+  }
   .m-text {
     margin-top: 16px; font-size: 14.5px; line-height: 2; color: #c6cdd6;
     border-left: 2px solid var(--line); padding-left: 14px;
@@ -405,6 +426,8 @@
   </div>
 </div>
 
+<div id="lightbox" hidden><img alt=""></div>
+
 <script>window.__MAYA__ = {{DATA}};</script>
 <script>
 (function () {
@@ -436,14 +459,36 @@
       '</ul>' +
       ((t.lastBy || t.lastDate) ? '<p class="last">最后回复 ' + esc(t.lastBy || '—') + (t.lastDate ? ' · ' + esc(t.lastDate) : '') + '</p>' : '') +
       (gal ? '<div class="m-gallery">' + gal + '</div>' : '') +
+      ((t.content && t.content.links && t.content.links.length)
+        ? '<div class="m-links">' + t.content.links.map(function (u) {
+            return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u) + '</a>';
+          }).join('') + '</div>'
+        : '') +
       ((t.content && t.content.text) ? '<p class="m-text">' + esc(t.content.text) + '</p>' : '');
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
     modal.querySelector('.modal-panel').scrollTop = 0;
   }
   function close() { modal.hidden = true; document.body.style.overflow = ''; }
+
+  var lb = document.getElementById('lightbox');
+  var lbImg = lb.querySelector('img');
+  function openLB(src) { lbImg.src = src; lb.hidden = false; }
+  function closeLB() { lb.hidden = true; lbImg.removeAttribute('src'); }
+  lb.addEventListener('click', closeLB);
+
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) { close(); return; }
+    var lbi = e.target.closest('.m-gallery img, .media img');
+    if (lbi) {
+      var cardEl = lbi.closest('.card, .row-item');
+      if (cardEl && window.matchMedia('(max-width: 700px)').matches) {
+        open(+cardEl.dataset.b, +cardEl.dataset.i);
+      } else {
+        openLB(lbi.src);
+      }
+      return;
+    }
     var btn = e.target.closest('.load-more');
     if (btn) {
       var grid = document.querySelector('[data-grid="' + btn.dataset.b + '"]');
@@ -459,7 +504,9 @@
     if (card) open(+card.dataset.b, +card.dataset.i);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !modal.hidden) close();
+    if (e.key !== 'Escape') return;
+    if (!lb.hidden) { closeLB(); return; }
+    if (!modal.hidden) close();
   });
   Array.prototype.forEach.call(document.querySelectorAll('.card, .row-item'), function (c) {
     c.addEventListener('keydown', function (e) {
