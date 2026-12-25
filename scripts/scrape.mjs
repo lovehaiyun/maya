@@ -322,7 +322,7 @@ function renderPage(data, board) {
     ? '图霸天下 · 网友自拍 · 亚洲电影 · 作品转载'
     : `${esc(board.desc)} · 共 ${total} 条`;
   return template
-    .replaceAll('{{TITLE}}', `${title} · ${bjStamp()}`)
+    .replaceAll('{{TITLE}}', isHome ? '玛雅社区' : `${title} · ${bjStamp()}`)
     .replaceAll('{{UPDATED}}', data.updated)
     .replaceAll('{{TOTAL}}', String(total))
     .replaceAll('{{NAV}}', nav)
