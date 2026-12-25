@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="玛雅社区 —— 图霸天下 / 网友自拍 / 亚洲电影 / 作品转载,每日 02:00 北京时间自动更新的每日精选。">
-<title>玛雅社区 · 2026-12-25 20:04</title>
+<title>玛雅社区 · 2026-12-25 20:06</title>
 <style>
   :root {
     --bg: #0a0c11;
@@ -299,13 +299,26 @@
   /* 图片放大层 */
   #lightbox {
     position: fixed; inset: 0; z-index: 60;
-    display: flex; align-items: center; justify-content: center;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    padding: 0 14px;
     background: rgba(4, 6, 9, .93); cursor: zoom-out;
   }
   #lightbox[hidden] { display: none; }
   #lightbox img {
-    max-width: 94vw; max-height: 92vh;
+    max-width: min(86vw, 1200px); max-height: 92vh;
     border-radius: 8px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .9);
+  }
+  .lb-btn {
+    flex: none; width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid var(--line); background: rgba(10, 12, 17, .65);
+    color: var(--gold); font-size: 24px; line-height: 1; cursor: pointer;
+    transition: background .25s, color .25s, transform .25s;
+  }
+  .lb-btn:hover:not(:disabled) { background: rgba(216, 184, 118, .16); color: var(--gold2); transform: scale(1.08); }
+  .lb-btn:disabled { opacity: .3; cursor: default; }
+  .lb-count {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    color: var(--muted); font-size: 12px; letter-spacing: .22em;
   }
   .m-text {
     margin-top: 16px; font-size: 14.5px; line-height: 2; color: #c6cdd6;
@@ -394,7 +407,7 @@
   <h1>玛雅社区</h1>
   <p class="sub">图霸天下 · 网友自拍 · 亚洲电影 · 作品转载</p>
   <div class="rule"></div>
-  <p class="updated">本期更新 <strong>2026-12-25 20:04</strong>(北京时间)<span class="total">收录 <strong>700</strong> 条</span></p>
+  <p class="updated">本期更新 <strong>2026-12-25 20:06</strong>(北京时间)<span class="total">收录 <strong>700</strong> 条</span></p>
 </header>
 
 <nav class="topnav" aria-label="版块导航">
@@ -9573,7 +9586,12 @@
   </div>
 </div>
 
-<div id="lightbox" hidden><img alt=""></div>
+<div id="lightbox" hidden>
+  <button class="lb-btn lb-prev" type="button" aria-label="上一张">‹</button>
+  <img alt="">
+  <button class="lb-btn lb-next" type="button" aria-label="下一张">›</button>
+  <div class="lb-count"></div>
+</div>
 
 <script src="data.js" defer></script>
 <script>
@@ -9586,11 +9604,13 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
+  var curB = 0, curI = 0;
   function open(bi, i) {
     var D = window.__MAYA__;
     if (!D) { pendingOpen = [bi, i]; return; }
     var b = D.boards[bi], t = b && b.threads[i];
     if (!t) return;
+    curB = bi; curI = i;
     var badges = (t.badges || []).map(function (x) {
       return '<span class="badge ' + (x === '置顶' ? 'pin' : 'dig') + '">' + x + '</span>';
     }).join('');
@@ -9622,19 +9642,59 @@
 
   var lb = document.getElementById('lightbox');
   var lbImg = lb.querySelector('img');
-  function openLB(src) { lbImg.src = src; lb.hidden = false; }
-  function closeLB() { lb.hidden = true; lbImg.removeAttribute('src'); }
-  lb.addEventListener('click', closeLB);
+  var lbCount = lb.querySelector('.lb-count');
+  var lbPrev = lb.querySelector('.lb-prev');
+  var lbNext = lb.querySelector('.lb-next');
+  var lbState = null;
+  function renderLB() {
+    var s = lbState;
+    lbImg.src = s.list[s.i];
+    lbCount.textContent = (s.i + 1) + ' / ' + s.list.length;
+    lbPrev.disabled = lbNext.disabled = s.list.length < 2;
+  }
+  function openLB(bi, ti, pos) {
+    var D = window.__MAYA__;
+    if (!D || !D.boards[bi]) return;
+    var t = D.boards[bi].threads[ti];
+    if (!t) return;
+    var list = (t.content && t.content.images) || [];
+    if (!list.length && t.image) list = [t.image];
+    if (!list.length) return;
+    lbState = { b: bi, t: ti, list: list, i: Math.max(0, Math.min(pos || 0, list.length - 1)) };
+    renderLB();
+    lb.hidden = false;
+  }
+  function stepLB(d) {
+    if (!lbState) return;
+    lbState.i = (lbState.i + d + lbState.list.length) % lbState.list.length;
+    renderLB();
+  }
+  function closeLB() { lb.hidden = true; lbState = null; lbImg.removeAttribute('src'); }
+  lb.addEventListener('click', function (e) {
+    if (e.target.closest('.lb-btn')) return;
+    closeLB();
+  });
 
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) { close(); return; }
+    var lbBtn = e.target.closest('.lb-btn');
+    if (lbBtn) { if (!lbBtn.disabled) stepLB(lbBtn.classList.contains('lb-next') ? 1 : -1); return; }
     var lbi = e.target.closest('.m-gallery img, .media img');
     if (lbi) {
-      var cardEl = lbi.closest('.card, .row-item');
-      if (cardEl && window.matchMedia('(max-width: 700px)').matches) {
-        open(+cardEl.dataset.b, +cardEl.dataset.i);
+      if (lbi.closest('.m-gallery')) {
+        var gi = Array.prototype.indexOf.call(lbi.parentNode.children, lbi);
+        openLB(curB, curI, gi);
       } else {
-        openLB(lbi.src);
+        var cardEl = lbi.closest('.card');
+        if (cardEl && window.matchMedia('(max-width: 700px)').matches) {
+          open(+cardEl.dataset.b, +cardEl.dataset.i);
+        } else if (cardEl) {
+          var cb = +cardEl.dataset.b, ci = +cardEl.dataset.i;
+          var ct = window.__MAYA__ && window.__MAYA__.boards[cb] ? window.__MAYA__.boards[cb].threads[ci] : null;
+          var cl = (ct && ct.content && ct.content.images) || [];
+          var cpos = cl.indexOf(lbi.src);
+          openLB(cb, ci, cpos < 0 ? 0 : cpos);
+        }
       }
       return;
     }
@@ -9653,9 +9713,14 @@
     if (card) open(+card.dataset.b, +card.dataset.i);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
-    if (!lb.hidden) { closeLB(); return; }
-    if (!modal.hidden) close();
+    if (e.key === 'Escape') {
+      if (!lb.hidden) { closeLB(); return; }
+      if (!modal.hidden) close();
+      return;
+    }
+    if (!lb.hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      stepLB(e.key === 'ArrowRight' ? 1 : -1);
+    }
   });
   Array.prototype.forEach.call(document.querySelectorAll('.card, .row-item'), function (c) {
     c.addEventListener('keydown', function (e) {
