@@ -190,18 +190,21 @@ function extractContent(html) {
   const scope = m ? m[1] : html;
   const images = [...scope.matchAll(/<img[^>]+src="(https?:\/\/[^"\s]+\.(?:jpe?g|png|gif|webp))"/gi)]
     .map((x) => x[1]).slice(0, 24);
-  // 下载链接:ed2k / 迅雷 /  magnet,结构化提取,模态里单独成行
+  // 下载链接:ed2k(含空格文件名,到 |/ 为止)/ 迅雷 / 磁链,结构化提取,模态里单独成行换行
   const links = [];
-  for (const mm of scope.matchAll(/(?:ed2k|thunder|magnet):[^\s<"']+/g)) {
-    const u = mm[0];
-    if (!links.includes(u)) links.push(u);
-  }
+  const push = (u) => { if (u && !links.includes(u)) links.push(u); };
+  for (const mm of scope.matchAll(/ed2k:\/\/[\s\S]*?\|\/(?=\s|<|$)/g)) push(mm[0]);
+  for (const mm of scope.matchAll(/thunder:\/\/[A-Za-z0-9+/=]+/g)) push(mm[0]);
+  for (const mm of scope.matchAll(/magnet:[^\s<]+/g)) push(mm[0]);
   // 去标签:属性值里可能含 '>'(如 onload="if(a>b)"),引号感知地消费整个标签
   const TAG = /<(?:"[^"]*"|'[^']*'|[^>])*>/g;
-  const text = decodeEntities(scope.replace(/<br\s*\/?>/gi, '\n').replace(TAG, ''))
+  let text = decodeEntities(scope.replace(/<br\s*\/?>/gi, '\n').replace(TAG, ''))
     .replace(/\s+/g, ' ').trim();
+  // 链接已单独成行,正文里去掉,避免长 base64 撑出横向滚动条
+  for (const u of links) text = text.split(u).join(' ');
+  text = text.replace(/\s{2,}/g, ' ').trim();
   const clipped = text.length > 4000 ? text.slice(0, 4000) + '…' : text;
-  return { images, links, text: clipped };
+  return { images, links, text: clipped, v: 2 };
 }
 
 /* ---------------- 渲染 ---------------- */
@@ -309,6 +312,10 @@ function renderPage(data, board) {
   const payload = isHome
     ? data
     : { updated: data.updated, source: data.source, seeded: true, boards: [board] };
+  // 数据全部外置(defer 异步):主页 data.js,分类页 data-<slug>.js,HTML 只留结构
+  const dataScript = isHome
+    ? `<script src="data.js" defer></script>`
+    : `<script src="data-${board.slug}.js" defer></script>`;
   const kicker = isHome ? 'Maya・Board &nbsp;·&nbsp; Daily Panorama' : 'MAYA・BOARD &nbsp;·&nbsp; CATEGORY';
   const title = isHome ? '玛雅社区' : `玛雅社区 · 『${board.name}』`;
   const hSub = isHome
@@ -323,7 +330,7 @@ function renderPage(data, board) {
     .replaceAll('{{HERO_KICKER}}', kicker)
     .replaceAll('{{HERO_TITLE}}', title)
     .replaceAll('{{HERO_SUB}}', hSub)
-    .replaceAll('{{DATA}}', escapeInline(payload))
+    .replaceAll('{{DATA_SCRIPT}}', dataScript)
     .replaceAll('{{YEAR}}', data.updated.slice(0, 4));
 }
 
@@ -395,7 +402,7 @@ async function main() {
     let threads = sortThreads([...map.values()]).slice(0, MAX_PER_BOARD);
     console.log(`[board] ${b.name}: 合并去重后 ${threads.length} 条`);
 
-    const todo = threads.filter((t) => !t.fetched || !t.content.links);
+    const todo = threads.filter((t) => !t.fetched || !t.content.v);
     console.log(`[board] ${b.name}: 补抓正文/配图 ${todo.length} 条(并发 8)`);
     await pool(todo, async (t) => {
       try {
@@ -414,6 +421,11 @@ async function main() {
   const pages = [['index.html', renderPage(data, null)]];
   for (const b of out) pages.push([`${b.slug}.html`, renderPage(data, b)]);
   for (const [file, html] of pages) writeFileSync(join(OUT, file), html, 'utf8');
+  writeFileSync(join(OUT, 'data.js'), `window.__MAYA__ = ${escapeInline(data)};`, 'utf8');
+  for (const b of out) {
+    const one = { updated: data.updated, source: data.source, seeded: true, boards: [b] };
+    writeFileSync(join(OUT, `data-${b.slug}.js`), `window.__MAYA__ = ${escapeInline(one)};`, 'utf8');
+  }
   const total = out.reduce((n, b) => n + b.threads.length, 0);
   console.log(`[done] site/ ${pages.length + 1} 个文件(index + ${pages.length - 1} 分类页 + data.json)· 共 ${total} 条(${updated} 北京时间)`);
 }

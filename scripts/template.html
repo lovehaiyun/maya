@@ -257,7 +257,7 @@
   }
   .modal-panel {
     position: relative; width: min(760px, 100%); max-height: 90vh;
-    overflow-y: auto; overscroll-behavior: contain;
+    overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
     background: linear-gradient(170deg, #141926, #0e1219);
     border: 1px solid var(--line);
     border-radius: 18px;
@@ -310,6 +310,7 @@
   .m-text {
     margin-top: 16px; font-size: 14.5px; line-height: 2; color: #c6cdd6;
     border-left: 2px solid var(--line); padding-left: 14px;
+    overflow-wrap: anywhere;
   }
   /* ---------- 页脚 ---------- */
   footer {
@@ -428,18 +429,20 @@
 
 <div id="lightbox" hidden><img alt=""></div>
 
-<script>window.__MAYA__ = {{DATA}};</script>
+{{DATA_SCRIPT}}
 <script>
 (function () {
-  var D = window.__MAYA__;
   var modal = document.getElementById('modal');
   var inner = document.getElementById('modal-inner');
+  var pendingOpen = null;
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
   function open(bi, i) {
+    var D = window.__MAYA__;
+    if (!D) { pendingOpen = [bi, i]; return; }
     var b = D.boards[bi], t = b && b.threads[i];
     if (!t) return;
     var badges = (t.badges || []).map(function (x) {
@@ -535,6 +538,10 @@
   }
   applyBatch();
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(applyBatch, 150); });
+  // data.js 为 defer:若极早点击,等它加载完再补开弹层
+  window.addEventListener('load', function () {
+    if (pendingOpen) { var p = pendingOpen; pendingOpen = null; open(p[0], p[1]); }
+  });
 })();
 </script>
 

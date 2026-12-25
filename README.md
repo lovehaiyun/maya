@@ -24,7 +24,9 @@
 scripts/scrape.mjs            抓取 4 个版块列表页 + 每帖正文/配图
         │                     (零依赖,纯 Node 20 fetch;Discuz 5.5 的 GBK 页面)
         ▼
-site/index.html  site/data.json   渲染结果,提交回仓库并发布到 GitHub Pages
+site/index.html + 4 个分类页      页面结构(瘦身版,数据不内联)
+site/data.js  site/data-<slug>.js 弹层数据(defer 异步加载)
+site/data.json                    结构化数据(回读合并用)
 scripts/template.html     页面设计模板(占位符注入 + 弹层脚本)
 ```
 
