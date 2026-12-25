@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="玛雅社区 —— 图霸天下 / 网友自拍 / 亚洲电影 / 作品转载,每日 02:00 北京时间自动更新的每日精选。">
-<title>玛雅社区 · 『亚洲电影』 · 2026-12-25 20:22</title>
+<title>玛雅社区 · 『亚洲电影』 · 2026-12-25 20:27</title>
 <style>
   :root {
     --bg: #0a0c11;
@@ -320,6 +320,16 @@
     position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
     color: var(--muted); font-size: 12px; letter-spacing: .22em;
   }
+  .lb-spin {
+    position: absolute; left: 50%; top: 50%;
+    width: 36px; height: 36px; margin: -18px 0 0 -18px;
+    border: 3px solid rgba(216, 184, 118, .22);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: lbspin .8s linear infinite;
+  }
+  .lb-spin[hidden] { display: none; }
+  @keyframes lbspin { to { transform: rotate(360deg); } }
   /* 手机:按钮悬浮在图两侧,图放满全屏 */
   @media (max-width: 700px) {
     #lightbox { padding: 0; gap: 0; }
@@ -420,7 +430,7 @@
   <h1>玛雅社区 · 『亚洲电影』</h1>
   <p class="sub">论坛更新最新影视专用板块 · 共 175 条</p>
   <div class="rule"></div>
-  <p class="updated">本期更新 <strong>2026-12-25 20:22</strong>(北京时间)<span class="total">收录 <strong>175</strong> 条</span></p>
+  <p class="updated">本期更新 <strong>2026-12-25 20:27</strong>(北京时间)<span class="total">收录 <strong>175</strong> 条</span></p>
 </header>
 
 <nav class="topnav" aria-label="版块导航">
@@ -2745,6 +2755,7 @@
   <button class="lb-btn lb-prev" type="button" aria-label="上一张">‹</button>
   <img alt="">
   <button class="lb-btn lb-next" type="button" aria-label="下一张">›</button>
+  <div class="lb-spin" hidden></div>
   <div class="lb-count"></div>
 </div>
 
@@ -2803,10 +2814,20 @@
   var lbState = null;
   function renderLB() {
     var s = lbState;
-    lbImg.src = s.list[s.i];
     lbCount.textContent = (s.i + 1) + ' / ' + s.list.length;
     lbPrev.disabled = lbNext.disabled = s.list.length < 2;
+    // 加载指示 + 邻图预加载:翻到未加载的图也能秒切/续载
+    lbSpin.hidden = false;
+    lbImg.onload = lbImg.onerror = function () { lbSpin.hidden = true; };
+    lbImg.src = s.list[s.i];
+    if (lbImg.complete) lbSpin.hidden = true;
+    for (const k of [s.i - 1, s.i + 1]) {
+      const j = (k + s.list.length) % s.list.length;
+      const im = new Image();
+      im.src = s.list[j];
+    }
   }
+  var lbSpin = document.querySelector('.lb-spin');
   function openLB(bi, ti, pos) {
     var D = window.__MAYA__;
     if (!D || !D.boards[bi]) return;
