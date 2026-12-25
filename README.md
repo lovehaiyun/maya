@@ -56,7 +56,8 @@ node scripts/scrape.mjs
 > 不配置也能跑,只是这两个版块显示占位提示。
 
 启用 **GitHub Pages**(Settings → Pages → Source 选 *GitHub Actions*)后,
-每次运行会把 `site/` 发布到 <https://yun1002.github.io/maya/>。
+每次运行会把 `site/` 发布到 <https://lovehaiyun.github.io/maya/>;
+分支源模式下则服务根目录的 `index.html`(workflow 自动复制)。
 
 ## 说明
 
