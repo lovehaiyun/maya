@@ -160,14 +160,14 @@ function parseForum(html) {
     const am = authorHtml.match(/<a[^>]*>([\s\S]*?)<\/a>/);
     const author = (am ? am[1] : authorHtml.replace(/<[^>]+>/g, '').split('<br')[0]).trim();
     const pm = authorHtml.match(/lighttxt">\s*([\d-]+)/) || authorHtml.match(/(\d{4}-\d{1,2}-\d{1,2})/);
-    const postDate = pm ? pm[1].trim() : '';
+    const postDate = pm ? padDate(pm[1]) : '';
 
     const vm = block.slice(vi, li).match(/<td class="f_views">\s*([\d,]+)\s*<\/td>/);
     const replies = vm ? Number(vm[1].replace(/,/g, '')) : 0;
 
     const lastHtml = block.slice(li);
     const dm = lastHtml.match(/redirect\.php\?tid=\d+[^>]*>([\s\S]*?)<\/a>/);
-    const lastDate = dm ? decodeEntities(dm[1]).replace(/\s+/g, ' ').trim() : '';
+    const lastDate = dm ? padDate(decodeEntities(dm[1])) : '';
     const bm = lastHtml.match(/by\s*(?:<a[^>]*>)?\s*([^<]+)/);
     const lastBy = bm ? bm[1].trim() : '';
 
@@ -358,6 +358,14 @@ async function pool(items, worker, size = 8) {
   }));
 }
 
+// 论坛日期不补零(2026-12-9),字符串排序会乱(12-25 < 12-9);统一补零
+const padDate = (s) => String(s || '').trim().replace(/\s+/g, ' ').replace(
+  /^(\d{4})-(\d{1,2})-(\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?$/,
+  (m, y, mo, d, h, mi) =>
+    `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}` +
+    (h !== undefined ? ` ${h.padStart(2, '0')}:${mi}` : '')
+);
+
 const activeKey = (t) => t.lastDate || t.postDate || '';
 function sortThreads(arr) {
   return arr.sort((a, b) => {
@@ -391,7 +399,11 @@ async function main() {
     console.log(`[board] ${b.name} (fid=${b.fid}): 本次抓 ${fresh.length} 条`);
 
     const map = new Map();
-    for (const t of prevByFid.get(b.fid)?.threads || []) { t.fetched = true; map.set(t.tid, t); }
+    for (const t of prevByFid.get(b.fid)?.threads || []) {
+      t.fetched = true;
+      t.postDate = padDate(t.postDate); t.lastDate = padDate(t.lastDate);
+      map.set(t.tid, t);
+    }
     for (const t of fresh) {
       const old = map.get(t.tid);
       // 老帖沿用已抓的正文/配图,避免每天重复抓
