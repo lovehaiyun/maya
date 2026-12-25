@@ -43,10 +43,10 @@ const FORUM_USER = process.env.FORUM_USER || LOCAL.user;
 const FORUM_PASS = process.env.FORUM_PASS || LOCAL.pass;
 
 const BOARDS = [
-  { fid: 5, name: '图霸天下', en: 'GALLERY', desc: '论坛更新最新贴图专用板块', priv: true },
-  { fid: 59, name: '网友自拍', en: 'SELFIES', desc: '网友实拍,分享生活瞬间', priv: false },
-  { fid: 41, name: '亚洲电影', en: 'CINEMA', desc: '论坛更新最新影视专用板块', priv: true },
-  { fid: 11, name: '作品转载', en: 'LITERATURE', desc: '文学精选,转载佳作', priv: false, layout: 'list' },
+  { fid: 5, name: '图霸天下', en: 'GALLERY', desc: '论坛更新最新贴图专用板块', priv: true, slug: 'tuba' },
+  { fid: 59, name: '网友自拍', en: 'SELFIES', desc: '网友实拍,分享生活瞬间', priv: false, slug: 'zipai' },
+  { fid: 41, name: '亚洲电影', en: 'CINEMA', desc: '论坛更新最新影视专用板块', priv: true, slug: 'dianying' },
+  { fid: 11, name: '作品转载', en: 'LITERATURE', desc: '文学精选,转载佳作', priv: false, slug: 'zhuanzai', layout: 'list' },
 ];
 
 /* ---------------- 基础工具 ---------------- */
@@ -245,22 +245,25 @@ function rowHtml(t, bi, i) {
 </article>`;
 }
 
-function boardSection(b, idx) {
+function boardSection(b, idx, isCat) {
   const threads = b.threads;
   const isList = b.layout === 'list';
   const cards = isList
     ? threads.map((t, i) => rowHtml(t, idx, i)).join('\n')
     : threads.map((t, i) => cardHtml(t, idx, i)).join('\n');
-  // 按钮阈值取首屏较小值(手机 8),页面加载时 JS 会按设备重算文案
-  const rest = threads.length - Math.min(FIRST_BATCH, 8);
+  // 按钮阈值取首屏较小值(手机 9 宫格),页面加载时 JS 会按设备重算文案
+  const rest = threads.length - Math.min(FIRST_BATCH, 9);
   const more = rest > 0
     ? `<div class="more-wrap"><button class="load-more" data-b="${idx}" type="button">加载更多 · 余 ${rest} 条</button></div>`
     : '';
+  const catLink = isCat
+    ? `<a class="board-cat" href="index.html">回主页 ↩</a>`
+    : `<a class="board-cat" href="${b.slug}.html">分类页 ↗</a>`;
   return `<section class="board" id="fid-${b.fid}">
   <header class="board-head">
     <span class="board-idx">${String(idx + 1).padStart(2, '0')}</span>
     <div class="board-titles">
-      <h2>『${esc(b.name)}』</h2>
+      <h2>『${esc(b.name)}』${catLink}</h2>
       <p class="board-sub"><span class="en">${esc(b.en)}</span><span class="desc">${esc(b.desc)}</span></p>
     </div>
     <span class="board-count">${threads.length} 条</span>
@@ -270,24 +273,51 @@ function boardSection(b, idx) {
 </section>`;
 }
 
-function render(data) {
+const escapeInline = (s) => JSON.stringify(s)
+  .replace(/</g, '\\u003c')
+  .replace(/\u2028/g, '\\u2028')
+  .replace(/\u2029/g, '\\u2029');
+
+function navHome(data) {
+  return data.boards.map((b) => `<a href="#fid-${b.fid}">${esc(b.name)}</a>`).join('\n        ');
+}
+function navCat(data, board) {
+  const links = [`<a href="index.html">主页</a>`];
+  for (const b of data.boards) {
+    if (b.fid !== board.fid) links.push(`<a href="${b.slug}.html">${esc(b.name)}</a>`);
+  }
+  return links.join('\n        ');
+}
+
+/** 渲染一页:board 为 null = 主页;否则为该版块的分类页 */
+function renderPage(data, board) {
   const template = readFileSync(join(ROOT, 'scripts', 'template.html'), 'utf8');
-  const nav = data.boards
-    .map((b) => `<a href="#fid-${b.fid}">${esc(b.name)}</a>`)
-    .join('\n        ');
-  const boardsHtml = data.boards.map((b, i) => boardSection(b, i)).join('\n');
-  const total = data.boards.reduce((n, b) => n + b.threads.length, 0);
-  const inlineData = JSON.stringify(data)
-    .replace(/</g, '\\u003c')
-    .replace(/\u2028/g, '\\u2028')
-    .replace(/\u2029/g, '\\u2029');
+  const isHome = !board;
+  const nav = isHome ? navHome(data) : navCat(data, board);
+  const boardsHtml = isHome
+    ? data.boards.map((b, i) => boardSection(b, i, false)).join('\n')
+    : boardSection(board, 0, true);
+  const total = isHome
+    ? data.boards.reduce((n, b) => n + b.threads.length, 0)
+    : board.threads.length;
+  const payload = isHome
+    ? data
+    : { updated: data.updated, source: data.source, seeded: true, boards: [board] };
+  const kicker = isHome ? 'Maya・Board &nbsp;·&nbsp; Daily Panorama' : 'MAYA・BOARD &nbsp;·&nbsp; CATEGORY';
+  const title = isHome ? '玛雅社区' : `玛雅社区 · 『${board.name}』`;
+  const hSub = isHome
+    ? '图霸天下 · 网友自拍 · 亚洲电影 · 作品转载'
+    : `${esc(board.desc)} · 共 ${total} 条`;
   return template
-    .replaceAll('{{TITLE}}', `玛雅社区 · ${bjStamp()}`)
+    .replaceAll('{{TITLE}}', `${title} · ${bjStamp()}`)
     .replaceAll('{{UPDATED}}', data.updated)
     .replaceAll('{{TOTAL}}', String(total))
     .replaceAll('{{NAV}}', nav)
     .replaceAll('{{BOARDS}}', boardsHtml)
-    .replaceAll('{{DATA}}', inlineData)
+    .replaceAll('{{HERO_KICKER}}', kicker)
+    .replaceAll('{{HERO_TITLE}}', title)
+    .replaceAll('{{HERO_SUB}}', hSub)
+    .replaceAll('{{DATA}}', escapeInline(payload))
     .replaceAll('{{YEAR}}', data.updated.slice(0, 4));
 }
 
@@ -375,9 +405,11 @@ async function main() {
   const data = { updated, source: BASE, seeded: true, boards: out };
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, 'data.json'), JSON.stringify(data), 'utf8');
-  writeFileSync(join(OUT, 'index.html'), render(data), 'utf8');
+  const pages = [['index.html', renderPage(data, null)]];
+  for (const b of out) pages.push([`${b.slug}.html`, renderPage(data, b)]);
+  for (const [file, html] of pages) writeFileSync(join(OUT, file), html, 'utf8');
   const total = out.reduce((n, b) => n + b.threads.length, 0);
-  console.log(`[done] site/index.html + data.json 已生成 · 共 ${total} 条(${updated} 北京时间)`);
+  console.log(`[done] site/ ${pages.length + 1} 个文件(index + ${pages.length - 1} 分类页 + data.json)· 共 ${total} 条(${updated} 北京时间)`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

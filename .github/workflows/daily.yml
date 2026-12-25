@@ -41,9 +41,9 @@ jobs:
         run: |
           git config user.name "maya-daily-bot"
           git config user.email "maya-daily-bot@users.noreply.github.com"
-          # 根目录 index.html 供 Pages(分支源)直接服务;site/ 供 Actions 源与回读
-          cp site/index.html index.html
-          git add site index.html
+          # 根目录 html 供 Pages(分支源)直接服务;site/ 供 Actions 源与回读
+          cp site/*.html .
+          git add -A
           if git diff --cached --quiet; then
             echo "no changes"
           else

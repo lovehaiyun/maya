@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="玛雅社区 —— 图霸天下 / 网友自拍 / 亚洲电影 / 作品转载,每日 02:00 北京时间自动更新的每日精选。">
-<title>玛雅社区 · {{UPDATED}}</title>
+<title>{{TITLE}}</title>
 <style>
   :root {
     --bg: #0a0c11;
@@ -119,6 +119,8 @@
     font-family: var(--serif); font-size: 26px; letter-spacing: .1em; font-weight: 700;
     display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
   }
+  .board-cat { font-size: 12px; color: var(--dim); letter-spacing: .12em; transition: color .25s; }
+  .board-cat:hover { color: var(--gold); }
   .board-sub { margin-top: 6px; font-size: 12.5px; color: var(--dim); display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
   .board-sub .en { letter-spacing: .3em; color: var(--gold); opacity: .8; font-size: 11px; }
   .board-count {
@@ -331,9 +333,12 @@
     .board-titles h2 { font-size: 19px; }
     .board-head { gap: 12px; }
     .board-count { margin-left: 0; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .body { padding: 12px 12px 14px; }
-    .body h3 { font-size: 14.5px; }
+    /* 九宫格:3 列纯图块,首屏 3×3,点块开弹层 */
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .card { border-radius: 10px; }
+    .card .body { display: none; }
+    .card .media { aspect-ratio: 1 / 1; }
+    .glyph-media span { font-size: 40px; }
     .row-item { gap: 10px; padding: 16px 4px; }
     .row-main h3 { font-size: 16px; }
     footer { padding: 36px 16px 44px; }
@@ -350,7 +355,6 @@
     .m-gallery { gap: 8px; }
   }
   @media (max-width: 420px) {
-    .grid { grid-template-columns: minmax(0, 1fr); }
     .topnav a { padding: 6px 10px; font-size: 12px; letter-spacing: .1em; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -364,9 +368,9 @@
 <body>
 
 <header class="hero">
-  <p class="kicker">Maya・Board &nbsp;·&nbsp; Daily Panorama</p>
-  <h1>玛雅社区</h1>
-  <p class="sub">图霸天下 · 网友自拍 · 亚洲电影 · 作品转载</p>
+  <p class="kicker">{{HERO_KICKER}}</p>
+  <h1>{{HERO_TITLE}}</h1>
+  <p class="sub">{{HERO_SUB}}</p>
   <div class="rule"></div>
   <p class="updated">本期更新 <strong>{{UPDATED}}</strong>(北京时间)<span class="total">收录 <strong>{{TOTAL}}</strong> 条</span></p>
 </header>
@@ -465,7 +469,7 @@
 
   /* 首屏展开条数:桌面 12,手机 8(2 列 × 4 行) */
   var rt;
-  function batchSize() { return window.matchMedia('(max-width: 700px)').matches ? 8 : 12; }
+  function batchSize() { return window.matchMedia('(max-width: 700px)').matches ? 9 : 12; }
   function applyBatch() {
     var batch = batchSize();
     Array.prototype.forEach.call(document.querySelectorAll('[data-grid]'), function (grid) {
