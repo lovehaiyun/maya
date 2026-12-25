@@ -285,7 +285,7 @@ const escapeInline = (s) => JSON.stringify(s)
   .replace(/\u2029/g, '\\u2029');
 
 function navHome(data) {
-  return data.boards.map((b) => `<a href="#fid-${b.fid}">${esc(b.name)}</a>`).join('\n        ');
+  return data.boards.map((b) => `<a href="${b.slug}.html">${esc(b.name)}</a>`).join('\n        ');
 }
 function navCat(data, board) {
   const links = [`<a href="index.html">主页</a>`];
@@ -395,7 +395,7 @@ async function main() {
     let threads = sortThreads([...map.values()]).slice(0, MAX_PER_BOARD);
     console.log(`[board] ${b.name}: 合并去重后 ${threads.length} 条`);
 
-    const todo = threads.filter((t) => !t.fetched);
+    const todo = threads.filter((t) => !t.fetched || !t.content.links);
     console.log(`[board] ${b.name}: 补抓正文/配图 ${todo.length} 条(并发 8)`);
     await pool(todo, async (t) => {
       try {
